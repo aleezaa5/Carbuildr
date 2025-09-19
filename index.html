@@ -1,0 +1,456 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>CarBuildr — Garage / Spending / Parts / Marketplace</title>
+<style>
+  :root{
+    --surface:#EEF1F5; --panel:#F9FAFC; --ink:#101418; --muted:#4E5A6B; --line:#E1E7EF;
+    --accent:#0D63FF; --accent-2:#5A97FF; --ok:#22C55E; --warn:#F59E0B; --danger:#EF4444;
+    --fs:15px; --tab-h:72px; --shadow:0 1px 2px rgba(16,20,24,.06),0 6px 24px rgba(16,20,24,.06);
+  }
+  *,*::before,*::after{box-sizing:border-box}
+  html,body{height:100%}
+  body{margin:0;background:var(--surface);color:var(--ink);font:var(--fs)/1.55 system-ui,-apple-system,Segoe UI,Roboto,Inter,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+
+  .wrap{min-height:100dvh;display:grid;grid-template-rows:auto 1fr}
+  header{position:sticky;top:0;z-index:50;background:var(--panel);box-shadow:var(--shadow)}
+  .top{display:flex;align-items:center;gap:14px;padding:14px 20px;border-bottom:1px solid var(--line)}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:900}
+  .brand .dot{width:10px;height:10px;border-radius:50%;background:var(--accent)}
+  .brand small{color:var(--muted);font-weight:700}
+  .tabs{position:relative;border-bottom:1px solid var(--line);background:var(--panel)}
+  .tabs nav{display:flex;justify-content:center;gap:6px;overflow:auto;scrollbar-width:none}
+  .tabs nav::-webkit-scrollbar{display:none}
+  .tab{position:relative;height:var(--tab-h);display:flex;align-items:center;justify-content:center;padding:0 26px;
+        text-decoration:none;color:var(--muted);font-weight:900;font-size:clamp(18px,2.4vw,22px)}
+  .tab:hover{color:var(--ink)}
+  .tab[aria-current="page"]{color:var(--ink)}
+  .tab::after{content:"";position:absolute;left:0;bottom:0;height:4px;width:0;background:var(--accent-2);border-radius:3px;transition:width .2s ease}
+  .tab:hover::after{width:100%}
+  .underline{position:absolute;left:0;bottom:0;height:4px;width:60px;background:#0c0f13;border-radius:3px;transform:translateX(0);transition:transform .3s ease,width .3s ease}
+
+  main{display:grid;grid-template-columns:1fr min(100%,1240px) 1fr;gap:28px;padding:26px 20px 64px}
+  .pane{grid-column:2}
+  .card{background:#fff;border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow)}
+  .card h3{margin:0;padding:14px 16px;border-bottom:1px solid var(--line);font-size:18px;display:flex;align-items:center;justify-content:space-between}
+  .card .content{padding:14px 16px}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .grow{flex:1}
+  input,select,textarea{width:100%;background:#F3F6FA;border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-weight:600;color:var(--ink);outline:none}
+  input::placeholder,textarea::placeholder{color:#8695aa}
+  input:focus,select:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 0 4px rgba(13,99,255,.12)}
+  button{appearance:none;border:1px solid var(--line);background:#101418;color:#fff;border-radius:12px;padding:10px 14px;font-weight:900;cursor:pointer;transition:transform .06s ease,box-shadow .2s ease}
+  button:hover{transform:translateY(-1px)}
+  button.brand{background:var(--accent);border-color:transparent;box-shadow:none}
+  button.ghost{background:transparent;color:var(--ink)}
+  .help{color:var(--muted);font-size:12px}
+
+  .stack{display:flex;flex-direction:column;align-items:center;gap:12px;margin-bottom:10px}
+  .search-xl{max-width:820px;width:100%}
+  .garage-grid{display:grid;grid-template-columns:360px 1fr;gap:20px}
+  @media(max-width:960px){.garage-grid{grid-template-columns:1fr}}
+
+  .ring{width:220px;height:220px;position:relative;margin:16px auto 6px;display:grid;place-items:center}
+  .ring svg{width:220px;height:220px}
+  .ring .center{position:absolute;text-align:center}
+  .ring .pct{font-weight:900;font-size:30px}
+  .ring .sub{margin-top:-6px;color:var(--muted);font-weight:800}
+
+  .bars{display:grid;gap:10px;margin-top:10px}
+  .bar{display:grid;grid-template-columns:90px 1fr minmax(70px,auto);gap:10px;align-items:center}
+  .track{height:12px;background:#EAF0F7;border-radius:999px;position:relative;overflow:hidden}
+  .fill{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,var(--accent),var(--accent-2));width:0;border-radius:999px}
+
+  .qac{display:grid;grid-template-columns:1fr;gap:16px}
+  .qac .actions{display:flex;justify-content:flex-end}
+
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th,td{border-bottom:1px solid var(--line);padding:8px 6px;text-align:left;vertical-align:top}
+  tr:hover td{background:#F2F5FA}
+  tr.selected td{background:#E8F1FF !important}
+  .car-label{font-weight:900}
+  .car-color-line{height:4px;border-radius:999px;margin-top:6px;background:#cbd5e1}
+
+  /* Kebab spacing */
+  .actions-cell{display:flex;align-items:center;gap:10px}
+  .kebab{min-width:36px; padding:8px 10px; background:#fff; color:#0f172a; border:1px solid var(--line)}
+  .kebab:hover{background:#f8fafc}
+
+  /* ========= Popover (kebab menu) + background blur ========= */
+  #backdrop {
+    position: fixed; inset: 0; display: none;
+    backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px);
+    background: rgba(16,20,24,.08); z-index: 900;
+  }
+  #backdrop[data-show="true"]{display:block}
+  .popover {
+    position:absolute; inset:auto auto auto auto; z-index: 1001;
+    display:none; min-width: 220px; background:#fff; border:1px solid var(--line);
+    border-radius:12px; box-shadow: var(--shadow); padding:6px;
+  }
+  .popover[data-show="true"]{display:block}
+  .popover .item{
+    display:flex; align-items:center; gap:10px;
+    width:100%; padding:10px 12px; border-radius:10px;
+    background:#fff; color:#101418; border:1px solid transparent;
+    font-weight:800; cursor:pointer;
+  }
+  .popover .item:hover{background:#F3F6FA; border-color:var(--line)}
+  .popover .item.danger{color:#fff; background:var(--danger); border-color:var(--danger)}
+  .popover .item.danger:hover{filter:brightness(.96)}
+
+  /* Parts grid */
+  .chips{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+  .seg{border:1px solid var(--line);background:#F3F6FA;color:#101418;border-radius:999px;padding:10px 18px;font-weight:900;font-size:16px;cursor:pointer}
+  .seg.active{background:#101418;color:#fff;border-color:#101418}
+
+  .parts-grid{display:grid;gap:14px;grid-template-columns:repeat(2,minmax(0,1fr))}
+  @media(min-width:640px){.parts-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+  @media(min-width:960px){.parts-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+  @media(min-width:1200px){.parts-grid{grid-template-columns:repeat(5,minmax(0,1fr))}}
+  .tile{min-height:150px;border:1px dashed var(--line);border-radius:16px;display:flex;align-items:center;justify-content:center;
+        background:linear-gradient(180deg,#FAFBFD 0%,#F0F4F9 100%);font-weight:900;color:#2B3340;transition:.15s ease;user-select:none;text-align:center;padding:12px}
+  .tile:hover{border-color:var(--accent);color:var(--accent);background:linear-gradient(180deg,#ffffff 0%,#e8f0ff 100%)}
+
+  /* Marketplace */
+  #market-results{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
+  .result-card{border:1px solid var(--line);border-radius:14px;background:#FAFBFD;padding:12px;display:flex;flex-direction:column;gap:8px;position:relative}
+  .result-card[data-best="true"]::before{content:"Best Deal";position:absolute;top:8px;left:8px;background:var(--accent);color:#fff;font-weight:900;border-radius:999px;padding:4px 8px}
+  .result-card .actions{display:flex;flex-wrap:wrap;gap:8px}
+  .btn{appearance:none;border:1px solid var(--line);background:#101418;color:#fff;border-radius:10px;padding:9px 12px;font-weight:900;cursor:pointer}
+  .btn-outline{background:#fff;color:#101418}
+  .btn-danger{background:var(--danger);border-color:var(--danger)}
+  .btn-ghost{background:transparent;color:#101418;border-color:transparent}
+  .result-card .actions .btn{flex:1 1 160px}
+  .result-card .actions .fullrow{flex:1 1 100%}
+
+  /* Search highlight (legacy) */
+  .row-highlight td{outline:2px solid #0D63FF; outline-offset:-2px; background:#F0F7FF}
+
+  /* === NEW: Selected-car Select button turns blue === */
+  button.select-btn {
+    background: transparent;
+    color: var(--ink);
+    border: 1px solid var(--line);
+  }
+  button.select-btn.active {
+    background: var(--accent);
+    color: #fff;
+    border-color: var(--accent);
+  }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="top">
+        <div class="brand"><span class="dot"></span><span>CarBuildr</span><small>Drive into the future of customization</small></div>
+      </div>
+      <div class="tabs">
+        <nav id="tabs">
+          <a class="tab" href="#garage" aria-current="page">Garage</a>
+          <a class="tab" href="#spending">Spending</a>
+          <a class="tab" href="#parts">Parts</a>
+          <a class="tab" href="#market">Marketplace</a>
+          <span class="underline" id="u"></span>
+        </nav>
+      </div>
+    </header>
+
+    <main>
+      <div class="pane">
+        <!-- =================== GARAGE =================== -->
+        <section id="garage">
+          <div class="stack">
+            <input class="search-xl" id="car-search" placeholder="Search your cars… (type then Enter to select)">
+          </div>
+
+          <div class="garage-grid">
+            <!-- Build Summary -->
+            <div class="card">
+              <h3>
+                Build Summary
+                <span class="help" id="current-car-name">No car selected</span>
+              </h3>
+              <div class="content">
+                <div class="ring">
+                  <svg viewBox="0 0 120 120">
+                    <circle cx="60" cy="60" r="54" stroke="#E9EFF7" stroke-width="12" fill="none"></circle>
+                    <circle id="ringFg" cx="60" cy="60" r="54" stroke="url(#grad)" stroke-width="12" fill="none" stroke-linecap="round"
+                            stroke-dasharray="339.292" stroke-dashoffset="339.292" transform="rotate(-90 60 60)"></circle>
+                    <defs>
+                      <linearGradient id="grad" x1="0" y1="0" x2="1" y2="1">
+                        <stop offset="0%" stop-color="var(--accent)"></stop><stop offset="100%" stop-color="var(--accent-2)"></stop>
+                      </linearGradient>
+                    </defs>
+                  </svg>
+                  <div class="center"><div class="pct" id="pct">0%</div><div class="sub">of budget</div></div>
+                </div>
+
+                <div style="display:grid;gap:10px;place-items:center;margin-top:10px">
+                  <div class="help" style="font-weight:800">Budget (for selected car)</div>
+                  <input id="budgetTarget" style="max-width:220px;text-align:center" type="number" value="0" min="0"/>
+                </div>
+
+                <div class="bars">
+                  <div class="bar"><div class="help">Engine</div><div class="track"><div id="barEngine" class="fill"></div></div><div class="help" id="lblEngine">$0</div></div>
+                  <div class="bar"><div class="help">Suspension</div><div class="track"><div id="barSuspension" class="fill"></div></div><div class="help" id="lblSuspension">$0</div></div>
+                  <div class="bar"><div class="help">Wheels</div><div class="track"><div id="barWheels" class="fill"></div></div><div class="help" id="lblWheels">$0</div></div>
+                  <div class="bar"><div class="help">Brakes</div><div class="track"><div id="barBrakes" class="fill"></div></div><div class="help" id="lblBrakes">$0</div></div>
+                </div>
+
+                <div style="margin-top:12px" class="row">
+                  <input id="expense" placeholder="Add $" type="number" min="0" class="grow">
+                  <select id="cat">
+                    <option>Engine</option><option>Suspension</option><option>Wheels</option><option>Brakes</option>
+                  </select>
+                  <button class="brand" id="addExpense">Add expense</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Quick Add Car -->
+            <div class="card">
+              <h3>Quick Add Car</h3>
+              <div class="content qac">
+                <input id="ga-name" placeholder="Name (e.g., M2 Competition)">
+                <input id="ga-year" placeholder="Year" inputmode="numeric" maxlength="4">
+                <input id="ga-make" placeholder="Make (e.g., BMW)">
+                <input id="ga-model" placeholder="Model (e.g., M2)">
+                <select id="ga-type">
+                  <option>Modern</option><option>Classic</option><option>JDM</option><option>Euro</option><option>Track</option>
+                </select>
+                <select id="ga-currency">
+                  <option>USD</option><option>EUR</option><option>AUD</option><option>GBP</option>
+                </select>
+                <input id="ga-budget" placeholder="Budget" type="number" min="0">
+                <div class="actions">
+                  <button class="brand" id="btn-add-car">Add Car</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div style="height:12px"></div>
+
+          <div class="card">
+            <h3>
+              Cars in Garage
+              <span>
+                <button class="ghost" id="btn-clear-cars" title="Remove all cars">Clear All</button>
+              </span>
+            </h3>
+            <div class="content">
+              <table id="cars-table">
+                <thead><tr>
+                  <th>Car</th><th>Year</th><th>Type</th><th>Budget</th><th>Currency</th><th>Spent</th><th>Left</th>
+                  <th>Actions</th>
+                </tr></thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- =================== SPENDING =================== -->
+        <section id="spending" hidden>
+          <div class="card">
+            <h3>Spending</h3>
+            <div class="content">
+              <form class="row" id="purchase-form" style="row-gap:10px">
+                <div style="min-width:220px" class="grow"><label class="help">Car</label><select id="purchase-car"></select></div>
+                <div style="min-width:220px"><label class="help">Category</label><select id="purchase-category"></select></div>
+                <div class="grow"><label class="help">Part</label><input id="purchase-part" placeholder="e.g., Cold Air Intake"></div>
+                <div class="grow"><label class="help">Vendor</label><input id="purchase-vendor" placeholder="Vendor / Store"></div>
+                <div style="min-width:160px"><label class="help">Price (Total)</label><input id="purchase-price" type="number" step="0.01" min="0" placeholder="0.00"></div>
+                <div class="row" style="width:100%;justify-content:flex-end">
+                  <button type="button" class="ghost" id="btn-reset-purchase">Reset</button>
+                  <button type="submit" class="brand" id="btn-save-purchase">Save Purchase</button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </section>
+
+        <!-- =================== PARTS =================== -->
+        <section id="parts" hidden>
+          <div class="card">
+            <h3>Parts</h3>
+            <div class="content">
+              <div class="row" style="margin-bottom:8px">
+                <input id="parts-search" class="grow" placeholder="Search parts… (e.g., intake, pads, turbo)">
+              </div>
+
+              <div class="chips" id="parts-cats" style="margin-bottom:10px">
+                <button class="seg active" data-cat="">All</button>
+                <button class="seg" data-cat="Engine">Engine</button>
+                <button class="seg" data-cat="Intake">Intake</button>
+                <button class="seg" data-cat="Exhaust">Exhaust</button>
+                <button class="seg" data-cat="Suspension">Suspension</button>
+                <button class="seg" data-cat="Wheels">Wheels</button>
+                <button class="seg" data-cat="Brakes">Brakes</button>
+                <button class="seg" data-cat="Drivetrain">Drivetrain</button>
+                <button class="seg" data-cat="Exterior">Exterior</button>
+                <button class="seg" data-cat="Interior">Interior</button>
+                <button class="seg" data-cat="Electronics">Electronics</button>
+                <button class="seg" data-cat="Fluids">Fluids</button>
+              </div>
+
+              <div class="parts-grid" id="parts-grid">
+                <!-- Intake -->
+                <div class="tile" data-cat="Engine,Intake">Cold Air Intake</div>
+                <div class="tile" data-cat="Engine,Intake">Short Ram Intake</div>
+                <div class="tile" data-cat="Engine,Intake">Performance Panel Filter</div>
+                <!-- Exhaust -->
+                <div class="tile" data-cat="Engine,Exhaust">Cat-Back Exhaust</div>
+                <div class="tile" data-cat="Engine,Exhaust">Performance Headers</div>
+                <div class="tile" data-cat="Engine,Exhaust">High-Flow Downpipe</div>
+                <!-- Engine -->
+                <div class="tile" data-cat="Engine">Intercooler</div>
+                <div class="tile" data-cat="Engine">Charge Pipes</div>
+                <!-- Suspension -->
+                <div class="tile" data-cat="Suspension">Coilovers</div>
+                <div class="tile" data-cat="Suspension">Lowering Springs</div>
+                <!-- Wheels -->
+                <div class="tile" data-cat="Wheels">19&quot; Forged Wheels</div>
+                <div class="tile" data-cat="Wheels">Performance Tires</div>
+                <!-- Brakes -->
+                <div class="tile" data-cat="Brakes">Performance Pads</div>
+                <div class="tile" data-cat="Brakes">Slotted Rotors</div>
+                <div class="tile" data-cat="Brakes">Big Brake Kit (Front)</div>
+                <!-- Electronics -->
+                <div class="tile" data-cat="Electronics">Wireless CarPlay</div>
+                <div class="tile" data-cat="Electronics">Dash Cam</div>
+              </div>
+              <div class="help" style="margin-top:8px">Double-click a tile to prefill the Spending form (car + category + part).</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- =================== MARKETPLACE =================== -->
+        <section id="market" hidden>
+          <div class="card">
+            <h3>Marketplace</h3>
+            <div class="content">
+              <div class="row" style="margin-bottom:8px">
+                <input id="market-search" class="grow" placeholder="Find a part by name…">
+                <select id="market-region" title="Region">
+                  <option value="auto">Region: Auto</option>
+                  <option value="US">Region: US</option>
+                  <option value="AU">Region: AU</option>
+                  <option value="EU">Region: EU</option>
+                </select>
+                <button id="btn-use-location" title="Use browser location for 'near me' results" class="brand">Use my location</button>
+              </div>
+              <div id="market-results"></div>
+              <div class="help" style="margin-top:8px">“Best Deal” = lowest price for each part name. “Near me” appears after enabling location.</div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <!-- Color Modal (existing) -->
+  <div class="modal" id="color-modal" aria-hidden="true">
+    <div class="modal-window" role="dialog" aria-modal="true" aria-labelledby="color-title">
+      <div class="modal-header">
+        <div class="modal-title" id="color-title">Choose Car Color</div>
+        <button class="ghost" id="modal-close">Close</button>
+      </div>
+      <div class="modal-body">
+        <div class="help">Pick a quick color or set a custom one:</div>
+        <div class="swatches" id="modal-swatches"></div>
+        <input type="color" id="modal-color-input" class="color-pick" value="#0ea5e9" />
+      </div>
+    </div>
+  </div>
+
+  <!-- Backdrop for blur + Kebab Popover (no emojis) -->
+  <div id="backdrop" aria-hidden="true"></div>
+  <div id="kebab-popover" class="popover" role="menu" aria-hidden="true">
+    <button class="item" data-action="color">Color palette</button>
+    <button class="item" data-action="rename">Rename car</button>
+    <button class="item" data-action="duplicate">Duplicate car</button>
+    <button class="item danger" data-action="delete">Delete car</button>
+  </div>
+
+  <!-- Your app logic -->
+  <script src="app.js" defer></script>
+
+  <!-- Lightweight UI glue for kebab popover & marketplace button sizing -->
+  <script>
+  (function(){
+    const table = document.getElementById('cars-table');
+    const pop = document.getElementById('kebab-popover');
+    const backdrop = document.getElementById('backdrop');
+    let currentKebab = null;
+
+    function showPopover(btn){
+      currentKebab = btn;
+      const r = btn.getBoundingClientRect();
+      const scrollX = window.pageXOffset || document.documentElement.scrollLeft;
+      const scrollY = window.pageYOffset || document.documentElement.scrollTop;
+      pop.style.left = (r.left + scrollX - 4) + 'px';
+      pop.style.top  = (r.bottom + scrollY + 6) + 'px';
+      pop.dataset.show = "true";
+      pop.setAttribute('aria-hidden','false');
+      backdrop.dataset.show = "true";
+      backdrop.setAttribute('aria-hidden','false');
+      const first = pop.querySelector('.item');
+      if (first) first.focus({preventScroll:true});
+    }
+    function hidePopover(){
+      pop.dataset.show = "false";
+      pop.setAttribute('aria-hidden','true');
+      backdrop.dataset.show = "false";
+      backdrop.setAttribute('aria-hidden','true');
+      currentKebab = null;
+    }
+
+    // Event delegation: open on any ".kebab" inside the table
+    document.addEventListener('click', (e) => {
+      if (backdrop.contains(e.target) || (!pop.contains(e.target) && !e.target.closest('.kebab'))) {
+        hidePopover();
+      }
+      const kb = e.target.closest('.kebab');
+      if (kb && table && table.contains(kb)) {
+        e.preventDefault();
+        if (currentKebab !== kb) showPopover(kb);
+        else hidePopover();
+      }
+    });
+
+    // ESC to close
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') hidePopover();
+    });
+
+    // Popover item clicks -> dispatch custom events your app.js can handle
+    pop.addEventListener('click', (e) => {
+      const btn = e.target.closest('.item'); if (!btn) return;
+      const action = btn.dataset.action;
+      const carId = currentKebab?.dataset?.carId || null;
+      if (action === 'color') {
+        document.dispatchEvent(new CustomEvent('car:color', { detail: { carId } }));
+      } else if (action === 'rename') {
+        document.dispatchEvent(new CustomEvent('car:rename', { detail: { carId } }));
+      } else if (action === 'duplicate') {
+        document.dispatchEvent(new CustomEvent('car:duplicate', { detail: { carId } }));
+      } else if (action === 'delete') {
+        document.dispatchEvent(new CustomEvent('car:delete', { detail: { carId } }));
+      }
+      hidePopover();
+    });
+
+    // Marketplace helper hook (no-op placeholder)
+    document.addEventListener('market:decorateButtons', (e) => {
+      const root = e.detail?.container || document.getElementById('market-results');
+      root.querySelectorAll('.result-card .actions').forEach(() => {});
+    });
+  })();
+  </script>
+</body>
+</html>
